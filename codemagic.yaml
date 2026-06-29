@@ -1,42 +1,48 @@
-# Codemagic App Store Connect integration used for automatic signing.
-integrations:
-  app_store_connect: codemagic
+workflows:
+  ios-release:
+    name: iOS Release Build
 
-# Latest supported build tools and automatic iOS signing configuration.
-environment:
-  node: latest
-  xcode: latest
-  cocoapods: default
-  ios_signing:
-    distribution_type: app_store
-    bundle_identifier: $BUNDLE_ID
-  vars:
-    XCODE_WORKSPACE: ios/App/App.xcworkspace
-    XCODE_SCHEME: App
+    environment:
+      node: latest
+      xcode: latest
+      vars:
+        BUNDLE_ID: com.adityananda.health
+        XCODE_WORKSPACE: ios/App/App.xcworkspace
+        XCODE_SCHEME: App
 
-scripts:
-  # Install the project's npm dependencies.
-  - name: Install npm dependencies
-    script: |
-      npm install
+      ios_signing:
+        distribution_type: development
+        bundle_identifier: com.adityananda.health
 
-  # Copy web assets from www and synchronize native iOS dependencies.
-  - name: Synchronize Capacitor iOS project
-    script: |
-      npx cap sync ios
+    scripts:
+      - name: Install dependencies
+        script: |
+          npm install
 
-  # Apply the signing certificate and provisioning profile supplied by Codemagic.
-  - name: Configure automatic code signing
-    script: |
-      xcode-project use-profiles
+      - name: Sync Capacitor
+        script: |
+          npx cap sync ios
 
-  # Archive the Xcode workspace and export a signed IPA.
-  - name: Build signed IPA
-    script: |
-      xcode-project build-ipa \
-        --workspace "$CM_BUILD_DIR/$XCODE_WORKSPACE" \
-        --scheme "$XCODE_SCHEME"
+      - name: Install CocoaPods
+        script: |
+          cd ios/App
+          pod install
+          cd ../..
 
-# Export the generated IPA as a downloadable Codemagic artifact.
-artifacts:
-  - build/ios/ipa/*.ipa
+      - name: Apply signing
+        script: |
+          xcode-project use-profiles
+
+      - name: Build IPA
+        script: |
+          xcode-project build-ipa \
+            --workspace "$CM_BUILD_DIR/$XCODE_WORKSPACE" \
+            --scheme "$XCODE_SCHEME"
+
+    artifacts:
+      - build/ios/ipa/*.ipa
+
+    publishing:
+      email:
+        recipients:
+          - broshutuplol1@gmail.com
