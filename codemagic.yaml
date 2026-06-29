@@ -1,0 +1,42 @@
+# Codemagic App Store Connect integration used for automatic signing.
+integrations:
+  app_store_connect: codemagic
+
+# Latest supported build tools and automatic iOS signing configuration.
+environment:
+  node: latest
+  xcode: latest
+  cocoapods: default
+  ios_signing:
+    distribution_type: app_store
+    bundle_identifier: $BUNDLE_ID
+  vars:
+    XCODE_WORKSPACE: ios/App/App.xcworkspace
+    XCODE_SCHEME: App
+
+scripts:
+  # Install the project's npm dependencies.
+  - name: Install npm dependencies
+    script: |
+      npm install
+
+  # Copy web assets from www and synchronize native iOS dependencies.
+  - name: Synchronize Capacitor iOS project
+    script: |
+      npx cap sync ios
+
+  # Apply the signing certificate and provisioning profile supplied by Codemagic.
+  - name: Configure automatic code signing
+    script: |
+      xcode-project use-profiles
+
+  # Archive the Xcode workspace and export a signed IPA.
+  - name: Build signed IPA
+    script: |
+      xcode-project build-ipa \
+        --workspace "$CM_BUILD_DIR/$XCODE_WORKSPACE" \
+        --scheme "$XCODE_SCHEME"
+
+# Export the generated IPA as a downloadable Codemagic artifact.
+artifacts:
+  - build/ios/ipa/*.ipa
